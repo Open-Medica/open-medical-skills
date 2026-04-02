@@ -13,9 +13,6 @@ not_found_handling = "none"
 [assets.routing]
 has_user_worker = true
 
-[assets.routing]
-has_user_worker = true
-
 [[d1_databases]]
 binding = "DB"
 database_name = "openmedica-skills"
