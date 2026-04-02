@@ -7,7 +7,7 @@ const CONFIG_FILE = join(CONFIG_DIR, 'config.json');
 const CACHE_DIR = join(CONFIG_DIR, 'cache');
 
 const DEFAULTS = {
-  apiUrl: 'https://api.openmedica.us',
+  apiUrl: 'https://openmedica.us',
   defaultAgent: 'claude-code',
   offlineMode: false,
 };
