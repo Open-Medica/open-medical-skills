@@ -73,6 +73,8 @@ jobs:
             RESEND_API_KEY
             QDRANT_URL
             SURREALDB_URL
+            CF_ACCESS_CLIENT_ID
+            CF_ACCESS_CLIENT_SECRET
         env:
           GITHUB_CLIENT_ID: ${{ secrets.OAUTH_GH_CLIENT_ID }}
           GITHUB_CLIENT_SECRET: ${{ secrets.OAUTH_GH_CLIENT_SECRET }}
@@ -81,3 +83,5 @@ jobs:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           QDRANT_URL: ${{ secrets.QDRANT_URL }}
           SURREALDB_URL: ${{ secrets.SURREALDB_URL }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}

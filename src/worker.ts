@@ -25,6 +25,9 @@ export interface WorkerEnv {
   SURREALDB_NS: string;
   SURREALDB_DB: string;
   ALLOWED_ORIGIN: string;
+  // Cloudflare Access service token (optional — for tunnel auth)
+  CF_ACCESS_CLIENT_ID?: string;
+  CF_ACCESS_CLIENT_SECRET?: string;
 }
 
 export default {

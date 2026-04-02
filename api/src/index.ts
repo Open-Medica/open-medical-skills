@@ -20,6 +20,9 @@ type Env = {
   SURREALDB_NS: string;
   SURREALDB_DB: string;
   ALLOWED_ORIGIN: string;
+  // Cloudflare Access service token (optional — for tunnel auth)
+  CF_ACCESS_CLIENT_ID?: string;
+  CF_ACCESS_CLIENT_SECRET?: string;
 };
 
 // ---------------------------------------------------------------------------
@@ -278,9 +281,15 @@ app.get('/api/search', async (c) => {
   }
 
   try {
+    const qdrantHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (c.env.CF_ACCESS_CLIENT_ID && c.env.CF_ACCESS_CLIENT_SECRET) {
+      qdrantHeaders['CF-Access-Client-Id'] = c.env.CF_ACCESS_CLIENT_ID;
+      qdrantHeaders['CF-Access-Client-Secret'] = c.env.CF_ACCESS_CLIENT_SECRET;
+    }
+
     const res = await fetch(`${qdrantUrl}/collections/${collection}/points/scroll`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: qdrantHeaders,
       body: JSON.stringify({
         filter: {
           should: [
@@ -330,14 +339,20 @@ app.get('/api/search/graph', async (c) => {
   }
 
   try {
+    const surrealHeaders: Record<string, string> = {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+      'surreal-ns': c.env.SURREALDB_NS,
+      'surreal-db': c.env.SURREALDB_DB,
+    };
+    if (c.env.CF_ACCESS_CLIENT_ID && c.env.CF_ACCESS_CLIENT_SECRET) {
+      surrealHeaders['CF-Access-Client-Id'] = c.env.CF_ACCESS_CLIENT_ID;
+      surrealHeaders['CF-Access-Client-Secret'] = c.env.CF_ACCESS_CLIENT_SECRET;
+    }
+
     const res = await fetch(`${surrealUrl}/sql`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        'surreal-ns': c.env.SURREALDB_NS,
-        'surreal-db': c.env.SURREALDB_DB,
-      },
+      headers: surrealHeaders,
       body: JSON.stringify({
         query: 'SELECT * FROM tool WHERE name = $name',
         params: { name: tool },
