@@ -66,9 +66,13 @@ jobs:
             GOOGLE_CLIENT_ID
             GOOGLE_CLIENT_SECRET
             RESEND_API_KEY
+            QDRANT_URL
+            SURREALDB_URL
         env:
           GITHUB_CLIENT_ID: ${{ secrets.OAUTH_GH_CLIENT_ID }}
           GITHUB_CLIENT_SECRET: ${{ secrets.OAUTH_GH_CLIENT_SECRET }}
           GOOGLE_CLIENT_ID: ${{ secrets.OAUTH_GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.OAUTH_GOOGLE_CLIENT_SECRET }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          QDRANT_URL: ${{ secrets.QDRANT_URL }}
+          SURREALDB_URL: ${{ secrets.SURREALDB_URL }}
