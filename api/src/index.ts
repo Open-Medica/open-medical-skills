@@ -20,6 +20,9 @@ type Env = {
   SURREALDB_NS: string;
   SURREALDB_DB: string;
   ALLOWED_ORIGIN: string;
+  // SurrealDB auth (DB-level user — requires /signin for JWT)
+  SURREALDB_USER: string;
+  SURREALDB_PASS: string;
   // Cloudflare Access service token (optional — for tunnel auth)
   CF_ACCESS_CLIENT_ID?: string;
   CF_ACCESS_CLIENT_SECRET?: string;
@@ -73,6 +76,44 @@ function isRateLimited(key: string, maxRequests: number, windowMs: number): bool
   recent.push(now);
   rateLimitMap.set(key, recent);
   return false;
+}
+
+// ---------------------------------------------------------------------------
+// SurrealDB token cache (resets on Worker restart — acceptable for edge)
+// ---------------------------------------------------------------------------
+
+let surrealToken: string | null = null;
+let surrealTokenExpiry = 0;
+
+async function getSurrealToken(env: Env): Promise<string> {
+  const now = Date.now();
+  if (surrealToken && surrealTokenExpiry > now) return surrealToken;
+
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    'Accept': 'application/json',
+  };
+  if (env.CF_ACCESS_CLIENT_ID) {
+    headers['CF-Access-Client-Id'] = env.CF_ACCESS_CLIENT_ID;
+    headers['CF-Access-Client-Secret'] = env.CF_ACCESS_CLIENT_SECRET!;
+  }
+
+  const res = await fetch(`${env.SURREALDB_URL}/signin`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      ns: env.SURREALDB_NS,
+      db: env.SURREALDB_DB,
+      user: env.SURREALDB_USER,
+      pass: env.SURREALDB_PASS,
+    }),
+  });
+
+  if (!res.ok) throw new Error('SurrealDB signin failed');
+  const data = await res.json() as { token: string };
+  surrealToken = data.token;
+  surrealTokenExpiry = now + 50 * 60 * 1000; // 50 min (tokens last 1h)
+  return surrealToken;
 }
 
 // ---------------------------------------------------------------------------
@@ -339,9 +380,11 @@ app.get('/api/search/graph', async (c) => {
   }
 
   try {
+    const token = await getSurrealToken(c.env);
     const surrealHeaders: Record<string, string> = {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
+      'Authorization': `Bearer ${token}`,
       'surreal-ns': c.env.SURREALDB_NS,
       'surreal-db': c.env.SURREALDB_DB,
     };

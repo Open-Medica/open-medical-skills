@@ -73,6 +73,8 @@ jobs:
             RESEND_API_KEY
             QDRANT_URL
             SURREALDB_URL
+            SURREALDB_USER
+            SURREALDB_PASS
             CF_ACCESS_CLIENT_ID
             CF_ACCESS_CLIENT_SECRET
         env:
@@ -83,5 +85,7 @@ jobs:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           QDRANT_URL: ${{ secrets.QDRANT_URL }}
           SURREALDB_URL: ${{ secrets.SURREALDB_URL }}
+          SURREALDB_USER: ${{ secrets.SURREALDB_USER }}
+          SURREALDB_PASS: ${{ secrets.SURREALDB_PASS }}
           CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
           CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
