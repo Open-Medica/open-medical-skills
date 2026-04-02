@@ -8,7 +8,10 @@ workers_dev = false
 [assets]
 directory = "./dist"
 binding = "ASSETS"
-not_found_handling = "single-page-application"
+not_found_handling = "none"
+
+[assets.routing]
+has_user_worker = true
 
 [assets.routing]
 has_user_worker = true
