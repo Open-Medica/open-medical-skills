@@ -13,6 +13,7 @@ not_found_handling = "single-page-application"
 binding = "DB"
 database_name = "openmedica-skills"
 database_id = "2a8dc2dd-5dee-4af8-90b2-e0bfe10e597c"
+migrations_dir = "api/migrations"
 
 [vars]
 SITE_URL = "https://openmedica.us"
