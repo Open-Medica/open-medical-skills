@@ -3,6 +3,7 @@ import { cors } from 'hono/cors';
 import { setCookie, getCookie, deleteCookie } from 'hono/cookie';
 
 type Env = {
+  ASSETS: Fetcher;
   DB: D1Database;
   VECTORIZE: VectorizeIndex;
   API_KEY: string;
@@ -12,6 +13,19 @@ type Env = {
   GOOGLE_CLIENT_SECRET: string;
   RESEND_API_KEY: string;
   SITE_URL: string;
+  // Search bindings
+  QDRANT_URL: string;
+  QDRANT_COLLECTION: string;
+  SURREALDB_URL: string;
+  SURREALDB_NS: string;
+  SURREALDB_DB: string;
+  ALLOWED_ORIGIN: string;
+  // SurrealDB auth (DB-level user — requires /signin for JWT)
+  SURREALDB_USER: string;
+  SURREALDB_PASS: string;
+  // Cloudflare Access service token (optional — for tunnel auth)
+  CF_ACCESS_CLIENT_ID?: string;
+  CF_ACCESS_CLIENT_SECRET?: string;
 };
 
 // ---------------------------------------------------------------------------
@@ -65,6 +79,44 @@ function isRateLimited(key: string, maxRequests: number, windowMs: number): bool
 }
 
 // ---------------------------------------------------------------------------
+// SurrealDB token cache (resets on Worker restart — acceptable for edge)
+// ---------------------------------------------------------------------------
+
+let surrealToken: string | null = null;
+let surrealTokenExpiry = 0;
+
+async function getSurrealToken(env: Env): Promise<string> {
+  const now = Date.now();
+  if (surrealToken && surrealTokenExpiry > now) return surrealToken;
+
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    'Accept': 'application/json',
+  };
+  if (env.CF_ACCESS_CLIENT_ID) {
+    headers['CF-Access-Client-Id'] = env.CF_ACCESS_CLIENT_ID;
+    headers['CF-Access-Client-Secret'] = env.CF_ACCESS_CLIENT_SECRET!;
+  }
+
+  const res = await fetch(`${env.SURREALDB_URL}/signin`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      ns: env.SURREALDB_NS,
+      db: env.SURREALDB_DB,
+      user: env.SURREALDB_USER,
+      pass: env.SURREALDB_PASS,
+    }),
+  });
+
+  if (!res.ok) throw new Error('SurrealDB signin failed');
+  const data = await res.json() as { token: string };
+  surrealToken = data.token;
+  surrealTokenExpiry = now + 50 * 60 * 1000; // 50 min (tokens last 1h)
+  return surrealToken;
+}
+
+// ---------------------------------------------------------------------------
 // App
 // ---------------------------------------------------------------------------
 
@@ -111,6 +163,8 @@ app.get('/', (c) => {
       'GET /api/skills/:name - Get skill details',
       'GET /api/skills/search?q=:query - Search skills',
       'GET /api/skills/search/vector?q=:query - Semantic search',
+      'GET /api/search?q=:query - Search via Qdrant (read-only)',
+      'GET /api/search/graph?tool=:name - Graph query via SurrealDB (read-only)',
       'GET /api/categories - List categories',
       'GET /api/stats - Statistics',
       'GET /auth/github - GitHub OAuth login',
@@ -246,6 +300,117 @@ app.get('/api/stats', async (c) => {
     categories: categories.results.length,
     by_category: categories.results
   });
+});
+
+// ---------------------------------------------------------------------------
+// Search routes (Qdrant + SurrealDB) — READ ONLY
+// ---------------------------------------------------------------------------
+
+app.get('/api/search', async (c) => {
+  const q = c.req.query('q') || '';
+  const limit = Math.min(parseInt(c.req.query('limit') || '20', 10), 100);
+
+  if (!q.trim()) {
+    return c.json({ error: 'Query parameter "q" is required' }, 400);
+  }
+
+  const qdrantUrl = c.env.QDRANT_URL;
+  const collection = c.env.QDRANT_COLLECTION;
+
+  if (!qdrantUrl || !collection) {
+    return c.json({ error: 'Search service not configured' }, 503);
+  }
+
+  try {
+    const qdrantHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (c.env.CF_ACCESS_CLIENT_ID && c.env.CF_ACCESS_CLIENT_SECRET) {
+      qdrantHeaders['CF-Access-Client-Id'] = c.env.CF_ACCESS_CLIENT_ID;
+      qdrantHeaders['CF-Access-Client-Secret'] = c.env.CF_ACCESS_CLIENT_SECRET;
+    }
+
+    const res = await fetch(`${qdrantUrl}/collections/${collection}/points/scroll`, {
+      method: 'POST',
+      headers: qdrantHeaders,
+      body: JSON.stringify({
+        filter: {
+          should: [
+            { key: 'tool_name', match: { text: q } },
+            { key: 'description', match: { text: q } },
+            { key: 'category', match: { text: q } },
+          ],
+        },
+        limit,
+        with_payload: true,
+        with_vector: false,
+      }),
+    });
+
+    if (!res.ok) {
+      return c.json({ error: 'Search service unavailable' }, 502);
+    }
+
+    const data = (await res.json()) as { result?: { points?: { payload: unknown }[] } };
+    const points = data.result?.points || [];
+
+    return c.json({
+      query: q,
+      results: points.map((p) => p.payload),
+      count: points.length,
+    });
+  } catch {
+    return c.json({ error: 'Search service unavailable' }, 502);
+  }
+});
+
+app.get('/api/search/graph', async (c) => {
+  const tool = c.req.query('tool') || '';
+
+  if (!tool.trim()) {
+    return c.json({ error: 'Query parameter "tool" is required' }, 400);
+  }
+
+  // Strict allow-list: alphanumeric, hyphens, underscores only
+  if (!/^[a-zA-Z0-9_-]+$/.test(tool)) {
+    return c.json({ error: 'Invalid tool name' }, 400);
+  }
+
+  const surrealUrl = c.env.SURREALDB_URL;
+  if (!surrealUrl) {
+    return c.json({ error: 'Graph service not configured' }, 503);
+  }
+
+  try {
+    const token = await getSurrealToken(c.env);
+    const surrealHeaders: Record<string, string> = {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+      'Authorization': `Bearer ${token}`,
+      'surreal-ns': c.env.SURREALDB_NS,
+      'surreal-db': c.env.SURREALDB_DB,
+    };
+    if (c.env.CF_ACCESS_CLIENT_ID && c.env.CF_ACCESS_CLIENT_SECRET) {
+      surrealHeaders['CF-Access-Client-Id'] = c.env.CF_ACCESS_CLIENT_ID;
+      surrealHeaders['CF-Access-Client-Secret'] = c.env.CF_ACCESS_CLIENT_SECRET;
+    }
+
+    const res = await fetch(`${surrealUrl}/sql`, {
+      method: 'POST',
+      headers: surrealHeaders,
+      body: JSON.stringify({
+        query: 'SELECT * FROM tool WHERE name = $name',
+        params: { name: tool },
+      }),
+    });
+
+    if (!res.ok) {
+      return c.json({ error: 'Graph service unavailable' }, 502);
+    }
+
+    const data = await res.json();
+    return c.json({ tool, results: data });
+  } catch {
+    return c.json({ error: 'Graph service unavailable' }, 502);
+  }
 });
 
 // ---------------------------------------------------------------------------
