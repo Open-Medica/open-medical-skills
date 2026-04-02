@@ -15,7 +15,7 @@
 // Configuration
 // ---------------------------------------------------------------------------
 
-const API_URL = import.meta.env.PUBLIC_API_URL || '/api';
+const API_URL = import.meta.env.PUBLIC_API_URL || '';
 
 // ---------------------------------------------------------------------------
 // Types

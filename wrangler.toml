@@ -3,11 +3,15 @@ name = "openmedica-website"
 main = "src/worker.ts"
 compatibility_date = "2025-04-01"
 compatibility_flags = ["nodejs_compat"]
+workers_dev = false
 
 [assets]
 directory = "./dist"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
+
+[assets.routing]
+has_user_worker = true
 
 [[d1_databases]]
 binding = "DB"
