@@ -30,6 +30,7 @@ jobs:
       - name: Prepare assets
         run: |
           rm -rf dist/_worker.js
+          rm -rf dist/auth/callback dist/auth/verify
           echo "_worker.js" > dist/.assetsignore
       - uses: actions/upload-artifact@v4
         with:
