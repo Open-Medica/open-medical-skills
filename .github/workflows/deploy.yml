@@ -27,6 +27,8 @@ jobs:
       - run: pnpm build
         env:
           NODE_ENV: production
+      - name: Prepare assets
+        run: echo "_worker.js" > dist/.assetsignore
       - uses: actions/upload-artifact@v4
         with:
           name: dist
