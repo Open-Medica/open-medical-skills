@@ -8,10 +8,6 @@ workers_dev = false
 [assets]
 directory = "./dist"
 binding = "ASSETS"
-not_found_handling = "none"
-
-[assets.routing]
-has_user_worker = true
 
 [[d1_databases]]
 binding = "DB"
@@ -26,7 +22,7 @@ SURREALDB_NS = "intelmedica"
 SURREALDB_DB = "tooluniverse"
 ALLOWED_ORIGIN = "https://openmedica.us"
 
-# QDRANT_URL and SURREALDB_URL are set via wrangler secrets (contain internal IPs)
+# QDRANT_URL and SURREALDB_URL set via wrangler secrets
 
 [env.dev.vars]
 SITE_URL = "https://dev.openmedica-website.workers.dev"
