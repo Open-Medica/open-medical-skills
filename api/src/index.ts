@@ -3,6 +3,7 @@ import { cors } from 'hono/cors';
 import { setCookie, getCookie, deleteCookie } from 'hono/cookie';
 
 type Env = {
+  ASSETS: Fetcher;
   DB: D1Database;
   VECTORIZE: VectorizeIndex;
   API_KEY: string;
@@ -12,6 +13,13 @@ type Env = {
   GOOGLE_CLIENT_SECRET: string;
   RESEND_API_KEY: string;
   SITE_URL: string;
+  // Search bindings
+  QDRANT_URL: string;
+  QDRANT_COLLECTION: string;
+  SURREALDB_URL: string;
+  SURREALDB_NS: string;
+  SURREALDB_DB: string;
+  ALLOWED_ORIGIN: string;
 };
 
 // ---------------------------------------------------------------------------
@@ -111,6 +119,8 @@ app.get('/', (c) => {
       'GET /api/skills/:name - Get skill details',
       'GET /api/skills/search?q=:query - Search skills',
       'GET /api/skills/search/vector?q=:query - Semantic search',
+      'GET /api/search?q=:query - Search via Qdrant (read-only)',
+      'GET /api/search/graph?tool=:name - Graph query via SurrealDB (read-only)',
       'GET /api/categories - List categories',
       'GET /api/stats - Statistics',
       'GET /auth/github - GitHub OAuth login',
@@ -246,6 +256,103 @@ app.get('/api/stats', async (c) => {
     categories: categories.results.length,
     by_category: categories.results
   });
+});
+
+// ---------------------------------------------------------------------------
+// Search routes (Qdrant + SurrealDB) — READ ONLY
+// ---------------------------------------------------------------------------
+
+app.get('/api/search', async (c) => {
+  const q = c.req.query('q') || '';
+  const limit = Math.min(parseInt(c.req.query('limit') || '20', 10), 100);
+
+  if (!q.trim()) {
+    return c.json({ error: 'Query parameter "q" is required' }, 400);
+  }
+
+  const qdrantUrl = c.env.QDRANT_URL;
+  const collection = c.env.QDRANT_COLLECTION;
+
+  if (!qdrantUrl || !collection) {
+    return c.json({ error: 'Search service not configured' }, 503);
+  }
+
+  try {
+    const res = await fetch(`${qdrantUrl}/collections/${collection}/points/scroll`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        filter: {
+          should: [
+            { key: 'tool_name', match: { text: q } },
+            { key: 'description', match: { text: q } },
+            { key: 'category', match: { text: q } },
+          ],
+        },
+        limit,
+        with_payload: true,
+        with_vector: false,
+      }),
+    });
+
+    if (!res.ok) {
+      return c.json({ error: 'Search service unavailable' }, 502);
+    }
+
+    const data = (await res.json()) as { result?: { points?: { payload: unknown }[] } };
+    const points = data.result?.points || [];
+
+    return c.json({
+      query: q,
+      results: points.map((p) => p.payload),
+      count: points.length,
+    });
+  } catch {
+    return c.json({ error: 'Search service unavailable' }, 502);
+  }
+});
+
+app.get('/api/search/graph', async (c) => {
+  const tool = c.req.query('tool') || '';
+
+  if (!tool.trim()) {
+    return c.json({ error: 'Query parameter "tool" is required' }, 400);
+  }
+
+  // Strict allow-list: alphanumeric, hyphens, underscores only
+  if (!/^[a-zA-Z0-9_-]+$/.test(tool)) {
+    return c.json({ error: 'Invalid tool name' }, 400);
+  }
+
+  const surrealUrl = c.env.SURREALDB_URL;
+  if (!surrealUrl) {
+    return c.json({ error: 'Graph service not configured' }, 503);
+  }
+
+  try {
+    const res = await fetch(`${surrealUrl}/sql`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'surreal-ns': c.env.SURREALDB_NS,
+        'surreal-db': c.env.SURREALDB_DB,
+      },
+      body: JSON.stringify({
+        query: 'SELECT * FROM tool WHERE name = $name',
+        params: { name: tool },
+      }),
+    });
+
+    if (!res.ok) {
+      return c.json({ error: 'Graph service unavailable' }, 502);
+    }
+
+    const data = await res.json();
+    return c.json({ tool, results: data });
+  } catch {
+    return c.json({ error: 'Graph service unavailable' }, 502);
+  }
 });
 
 // ---------------------------------------------------------------------------

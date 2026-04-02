@@ -6,10 +6,12 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro preview",
+    "preview": "pnpm run build && wrangler dev",
     "astro": "astro",
     "generate-cli-index": "node scripts/generate-cli-index.js",
-    "generate-sql-seed": "node scripts/generate-sql-seed.js"
+    "generate-sql-seed": "node scripts/generate-sql-seed.js",
+    "deploy": "pnpm run build && wrangler deploy",
+    "cf-typegen": "wrangler types"
   },
   "keywords": [
     "medical",
@@ -22,11 +24,14 @@
   "license": "ISC",
   "packageManager": "pnpm@10.29.3",
   "dependencies": {
+    "@astrojs/cloudflare": "^12.6.13",
     "@astrojs/react": "^4.4.2",
     "@astrojs/sitemap": "^3.7.0",
+    "@cloudflare/workers-types": "^4.20260402.1",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "astro": "^5.18.0",
+    "hono": "^4.12.10",
     "js-yaml": "^4.1.1",
     "pagefind": "^1.4.0",
     "react": "^19.2.4",
@@ -36,7 +41,8 @@
   "devDependencies": {
     "@tailwindcss/vite": "^4.2.1",
     "@types/js-yaml": "^4.0.9",
-    "tailwindcss": "^4.2.1"
+    "tailwindcss": "^4.2.1",
+    "wrangler": "^4.80.0"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

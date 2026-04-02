@@ -62,3 +62,10 @@ SKILLS-RESEARCH.md
 oms-models/models/
 *.safetensors
 *.gguf
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
+!.env.example
+.wrangler-test/

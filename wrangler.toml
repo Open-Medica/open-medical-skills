@@ -1,0 +1,28 @@
+# OpenMedica Website — Cloudflare Workers with Static Assets
+name = "openmedica-website"
+main = "src/worker.ts"
+compatibility_date = "2025-04-01"
+compatibility_flags = ["nodejs_compat"]
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "openmedica-skills"
+database_id = "2a8dc2dd-5dee-4af8-90b2-e0bfe10e597c"
+
+[vars]
+SITE_URL = "https://openmedica.us"
+QDRANT_URL = "http://100.120.120.20:30678"
+QDRANT_COLLECTION = "tu_tools_nomic"
+SURREALDB_URL = "http://100.120.120.20:31800"
+SURREALDB_NS = "intelmedica"
+SURREALDB_DB = "tooluniverse"
+ALLOWED_ORIGIN = "https://openmedica.us"
+
+[env.dev.vars]
+SITE_URL = "https://dev.openmedica-website.workers.dev"
+ALLOWED_ORIGIN = "https://dev.openmedica-website.workers.dev"
