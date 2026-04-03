@@ -70,17 +70,14 @@ export default function SkillGridGate({ totalSkills }: Props) {
             const overlay = document.createElement("div");
             overlay.setAttribute("data-gate-overlay", "true");
             overlay.className =
-              "absolute inset-x-0 bottom-0 flex flex-col items-center justify-center bg-gradient-to-t from-white via-white/95 to-transparent dark:from-slate-900 dark:via-slate-900/95 py-5 px-3 text-center";
+              "absolute inset-x-0 bottom-0 flex flex-col items-center justify-center bg-gradient-to-t from-white via-white/95 to-transparent dark:from-slate-900 dark:via-slate-900/95 py-4 px-3 text-center";
             overlay.innerHTML = `
-              <span class="inline-flex items-center gap-1.5 rounded-lg bg-cyan-50 dark:bg-cyan-950/50 border border-cyan-200 dark:border-cyan-800 px-3 py-2 text-xs font-medium text-cyan-700 dark:text-cyan-300">
-                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5V6.75a4.5 4.5 0 119 0v3.75M3.75 21.75h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H3.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
-                </svg>
-                Sign in free to unlock
-              </span>
-              <span class="mt-1.5 text-[10px] text-slate-400 dark:text-slate-500">
-                No credit card · Open source · Free forever
-              </span>
+              <svg class="h-5 w-5 text-slate-400 dark:text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+              </svg>
+              <span class="mt-1.5 text-xs font-medium text-slate-700 dark:text-slate-300">Sign in to access all skills</span>
+              <span class="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">Free forever — no credit card required</span>
+              <span class="mt-1 text-[10px] text-slate-400 dark:text-slate-500">Open source · Physician-reviewed</span>
             `;
             card.appendChild(overlay);
 
