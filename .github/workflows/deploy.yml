@@ -58,13 +58,13 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: d1 migrations apply openmedica-skills --remote
+          command: d1 migrations apply openmedica-skills --remote --config wrangler.toml
       - name: Deploy Worker
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: deploy
+          command: deploy --config wrangler.toml
           secrets: |
             GITHUB_CLIENT_ID
             GITHUB_CLIENT_SECRET
