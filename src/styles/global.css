@@ -6,6 +6,10 @@
 @source "../../public";
 @source "../../content";
 
+/* Enable class-based dark mode for Tailwind 4 — all dark: utilities
+   activate when .dark is present on <html> */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   /* Primary palette (cyan — IntelMedica.ai aligned) */
   --color-primary: #06B6D4;

@@ -19,7 +19,7 @@ const fullTitle = title === "Open Medical Skills" ? title : `${title} | Open Med
 ---
 
 <!doctype html>
-<html lang="en" class="scroll-smooth">
+<html lang="en" class="dark scroll-smooth">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -66,7 +66,7 @@ const fullTitle = title === "Open Medical Skills" ? title : `${title} | Open Med
     </script>
     <slot name="head" />
   </head>
-  <body class="flex min-h-screen flex-col bg-gray-950 text-slate-100 antialiased dark:bg-gray-950 dark:text-slate-100">
+  <body class="flex min-h-screen flex-col bg-white text-slate-900 antialiased dark:bg-gray-950 dark:text-slate-100">
     <Header />
     <main class="flex-1">
       <slot />
