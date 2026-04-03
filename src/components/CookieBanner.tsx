@@ -36,26 +36,13 @@ function applyAnalyticsConsent(allowed: boolean) {
 }
 
 /** Enable/disable Mautic tracking based on consent */
-function applyMarketingConsent(allowed: boolean) {
-  if (typeof window === "undefined") return;
-  if (allowed) {
-    // Load Mautic tracking script if not already loaded
-    if (!document.getElementById("mautic-tracking")) {
-      const script = document.createElement("script");
-      script.id = "mautic-tracking";
-      script.async = true;
-      script.src = "https://mautic.intelmedica.ai/mtc.js";
-      document.head.appendChild(script);
-    }
-  } else {
-    // Remove Mautic cookies
-    document.cookie = "mautic_device_id=; max-age=0; path=/; domain=.openmedica.us";
-    document.cookie = "mtc_id=; max-age=0; path=/; domain=.openmedica.us";
-    document.cookie = "mtc_sid=; max-age=0; path=/; domain=.openmedica.us";
-    // Remove Mautic script if loaded
-    const script = document.getElementById("mautic-tracking");
-    if (script) script.remove();
-  }
+// TODO: Enable when Mautic is deployed at mautic.intelmedica.ai
+// Mautic is not yet deployed — the DNS record and service do not exist.
+// The consent state is still stored so it will take effect once Mautic goes live.
+function applyMarketingConsent(_allowed: boolean) {
+  // No-op until Mautic is deployed.
+  // Original implementation loaded https://mautic.intelmedica.ai/mtc.js
+  // and managed mautic_device_id, mtc_id, mtc_sid cookies.
 }
 
 function applyConsent(consent: ConsentState) {

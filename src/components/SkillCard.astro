@@ -1,5 +1,7 @@
 ---
 import { CATEGORY_LABELS, CATEGORY_STYLES, EVIDENCE_STYLES, SAFETY_STYLES } from "../lib/categories";
+import { isFeaturedSkill } from "../lib/featured-skills";
+import SaveIcon from "./SaveIcon.tsx";
 
 interface Props {
   skill: {
@@ -15,6 +17,7 @@ interface Props {
       status?: string;
       verified: boolean;
       type?: string;
+      name?: string;
     };
   };
   basePath?: string;
@@ -22,6 +25,7 @@ interface Props {
 
 const { skill, basePath = "/skills" } = Astro.props;
 const { data } = skill;
+const featured = isFeaturedSkill(skill.id);
 
 const catStyle = CATEGORY_STYLES[data.category as keyof typeof CATEGORY_STYLES];
 const catLabel = CATEGORY_LABELS[data.category as keyof typeof CATEGORY_LABELS] ?? data.category;
@@ -34,8 +38,11 @@ const isIncomplete = isComingSoon || isDraft;
 
 <a
   href={`${basePath}/${skill.id}`}
+  data-featured={featured ? "true" : "false"}
+  data-skill-id={skill.id}
   class:list={[
     "group block rounded-xl border p-5 transition-all",
+    !featured && "skill-gated",
     isIncomplete
       ? "border-dashed border-slate-300 bg-slate-50 hover:border-slate-400 hover:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:hover:border-slate-600 dark:hover:bg-slate-900"
       : "border-slate-200 bg-white hover:shadow-md hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700 dark:hover:shadow-slate-900/50",
@@ -94,6 +101,9 @@ const isIncomplete = isComingSoon || isDraft;
           </svg>
         </span>
       )}
+
+      <!-- Save icon (compact bookmark, visible for logged-in users) -->
+      <SaveIcon client:idle skillName={skill.id} />
     </div>
   </div>
 
@@ -108,12 +118,12 @@ const isIncomplete = isComingSoon || isDraft;
   </h3>
 
   <!-- Description -->
-  <p class="mt-1.5 line-clamp-2 text-sm text-slate-600 dark:text-slate-400">
+  <p data-gate-desc class="mt-1.5 line-clamp-2 text-sm text-slate-600 dark:text-slate-400">
     {data.description}
   </p>
 
   <!-- Bottom row: author + evidence -->
-  <div class="mt-4 flex items-center justify-between text-xs text-slate-500 dark:text-slate-500">
+  <div data-gate-meta class="mt-4 flex items-center justify-between text-xs text-slate-500 dark:text-slate-500">
     <span class="truncate">{data.author}</span>
     {isIncomplete ? (
       <span class="text-amber-600 dark:text-amber-400 font-medium">Help build this</span>
@@ -127,7 +137,7 @@ const isIncomplete = isComingSoon || isDraft;
 
   <!-- Tags -->
   {data.tags.length > 0 && (
-    <div class="mt-3 flex flex-wrap gap-1.5">
+    <div data-gate-tags class="mt-3 flex flex-wrap gap-1.5">
       {data.tags.slice(0, 3).map((tag) => (
         <span class="rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-400">
           {tag}
@@ -141,3 +151,13 @@ const isIncomplete = isComingSoon || isDraft;
     </div>
   )}
 </a>
+
+<style>
+  .skill-gated [data-gate-desc],
+  .skill-gated [data-gate-tags],
+  .skill-gated [data-gate-meta] {
+    filter: blur(8px);
+    user-select: none;
+    pointer-events: none;
+  }
+</style>

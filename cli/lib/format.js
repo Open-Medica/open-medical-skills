@@ -54,8 +54,8 @@ export function formatTags(tags) {
 
 export function formatSkillRow(skill, index) {
   const num = chalk.gray(`${String(index + 1).padStart(3)}. `);
-  const name = chalk.bold.white(skill.name);
-  const cat = formatCategory(skill.category);
+  const name = chalk.bold.white(skill.name || skill.tool_name || skill.display_name || 'unknown');
+  const cat = formatCategory(skill.category || skill.category_name);
   const verified = skill.verified ? chalk.green(' [verified]') : '';
   return `${num}${name}  ${cat}${verified}`;
 }

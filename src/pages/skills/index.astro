@@ -4,6 +4,7 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import SkillGrid from "../../components/SkillGrid.astro";
 import CategoryFilter from "../../components/CategoryFilter.tsx";
 import SearchBar from "../../components/SearchBar.tsx";
+import SkillGridGate from "../../components/SkillGridGate.tsx";
 
 const allSkills = await getCollection("skills");
 
@@ -50,8 +51,13 @@ const searchData = allSkills.map((s) => ({
       <CategoryFilter client:load counts={categoryCounts} total={allSkills.length} />
     </div>
 
+    <!-- Skill gate banner (shows for anonymous users) -->
+    <div class="mt-6">
+      <SkillGridGate client:load totalSkills={allSkills.length} />
+    </div>
+
     <!-- Grid -->
-    <div class="mt-6" id="skills-grid">
+    <div class="mt-0" id="skills-grid">
       <SkillGrid skills={sorted} emptyMessage="No skills found matching your criteria." />
     </div>
   </div>

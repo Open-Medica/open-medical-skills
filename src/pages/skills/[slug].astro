@@ -5,6 +5,8 @@ import InstallCommands from "../../components/InstallCommands.astro";
 import AgentActions from "../../components/AgentActions.astro";
 import SkillFileViewer from "../../components/SkillFileViewer.astro";
 import SkillSocialBar from "../../components/SkillSocialBar.astro";
+import SkillGate from "../../components/SkillGate.tsx";
+import SaveSkillButton from "../../components/SaveSkillButton.tsx";
 import { CATEGORY_LABELS, CATEGORY_STYLES, EVIDENCE_STYLES, SAFETY_STYLES } from "../../lib/categories";
 
 export async function getStaticPaths() {
@@ -121,45 +123,50 @@ const createSkillUrl = `/create-skill?skill=${encodeURIComponent(data.name)}`;
         )}
       </div>
 
-      <h1 class="mt-4 text-3xl font-bold text-slate-900 dark:text-white">{data.display_name}</h1>
+      <div class="mt-4 flex items-center gap-4">
+        <h1 class="text-3xl font-bold text-slate-900 dark:text-white">{data.display_name}</h1>
+        <SaveSkillButton client:idle skillName={skill.id} />
+      </div>
       <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">by {data.author}</p>
 
       <!-- Social Bar -->
       <SkillSocialBar skillSlug={skill.id} skillName={data.display_name} />
     </div>
 
-    <!-- Description -->
-    <div class="mt-8">
-      <h2 class="text-lg font-semibold text-slate-900 dark:text-white">Description</h2>
-      <p class="mt-2 text-slate-600 leading-relaxed dark:text-slate-400">{data.description}</p>
-    </div>
-
-    <!-- Agent Actions (Quick Install) — only show for published skills -->
-    {!isIncomplete && (
-      <AgentActions skillName={data.name} displayName={data.display_name} repository={data.repository} />
-    )}
-
-    <!-- Install Commands — only show for published skills -->
-    {!isIncomplete && (
+    <!-- Gated content: description, install, files, metadata -->
+    <SkillGate client:load skillSlug={skill.id}>
+      <!-- Description -->
       <div class="mt-8">
-        <h2 class="text-lg font-semibold text-slate-900 dark:text-white">Installation</h2>
-        <div class="mt-3">
-          <InstallCommands install={data.install} />
-        </div>
+        <h2 class="text-lg font-semibold text-slate-900 dark:text-white">Description</h2>
+        <p class="mt-2 text-slate-600 leading-relaxed dark:text-slate-400">{data.description}</p>
       </div>
-    )}
 
-    <!-- Skill Files (script + README) -->
-    {(data.script_content || data.skill_md) && (
-      <SkillFileViewer
-        scriptContent={data.script_content}
-        scriptLanguage={data.script_language}
-        skillMd={data.skill_md}
-      />
-    )}
+      <!-- Agent Actions (Quick Install) — only show for published skills -->
+      {!isIncomplete && (
+        <AgentActions skillName={data.name} displayName={data.display_name} repository={data.repository} />
+      )}
 
-    <!-- Metadata grid -->
-    <div class="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <!-- Install Commands — only show for published skills -->
+      {!isIncomplete && (
+        <div class="mt-8">
+          <h2 class="text-lg font-semibold text-slate-900 dark:text-white">Installation</h2>
+          <div class="mt-3">
+            <InstallCommands install={data.install} />
+          </div>
+        </div>
+      )}
+
+      <!-- Skill Files (script + README) -->
+      {(data.script_content || data.skill_md) && (
+        <SkillFileViewer
+          scriptContent={data.script_content}
+          scriptLanguage={data.script_language}
+          skillMd={data.skill_md}
+        />
+      )}
+
+      <!-- Metadata grid -->
+      <div class="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
       {data.version && (
         <div class="rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900">
           <p class="text-xs font-medium uppercase tracking-wider text-slate-500">Version</p>
@@ -197,33 +204,34 @@ const createSkillUrl = `/create-skill?skill=${encodeURIComponent(data.name)}`;
       </div>
     </div>
 
-    <!-- Specialties -->
-    {data.specialty.length > 0 && (
-      <div class="mt-6">
-        <h2 class="text-lg font-semibold text-slate-900 dark:text-white">Specialties</h2>
-        <div class="mt-2 flex flex-wrap gap-2">
-          {data.specialty.map((s: string) => (
-            <span class="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
-              {s.replace(/-/g, " ").replace(/\b\w/g, (c: string) => c.toUpperCase())}
-            </span>
-          ))}
+      <!-- Specialties -->
+      {data.specialty.length > 0 && (
+        <div class="mt-6">
+          <h2 class="text-lg font-semibold text-slate-900 dark:text-white">Specialties</h2>
+          <div class="mt-2 flex flex-wrap gap-2">
+            {data.specialty.map((s: string) => (
+              <span class="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
+                {s.replace(/-/g, " ").replace(/\b\w/g, (c: string) => c.toUpperCase())}
+              </span>
+            ))}
+          </div>
         </div>
-      </div>
-    )}
+      )}
 
-    <!-- Tags -->
-    {data.tags.length > 0 && (
-      <div class="mt-6">
-        <h2 class="text-lg font-semibold text-slate-900 dark:text-white">Tags</h2>
-        <div class="mt-2 flex flex-wrap gap-2">
-          {data.tags.map((tag: string) => (
-            <span class="rounded-md bg-slate-100 px-2.5 py-1 text-sm text-slate-600 dark:bg-slate-800 dark:text-slate-400">
-              {tag}
-            </span>
-          ))}
+      <!-- Tags -->
+      {data.tags.length > 0 && (
+        <div class="mt-6">
+          <h2 class="text-lg font-semibold text-slate-900 dark:text-white">Tags</h2>
+          <div class="mt-2 flex flex-wrap gap-2">
+            {data.tags.map((tag: string) => (
+              <span class="rounded-md bg-slate-100 px-2.5 py-1 text-sm text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                {tag}
+              </span>
+            ))}
+          </div>
         </div>
-      </div>
-    )}
+      )}
+    </SkillGate>
 
     <!-- Repository + Report / Contribute -->
     <div class="mt-8 flex flex-wrap items-center gap-4 border-t border-slate-200 pt-6 dark:border-slate-800">
