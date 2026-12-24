@@ -1,0 +1,28 @@
+name: "health-vietnam-mcp"
+display_name: "Health Vietnam Clinical Tools & Remote MCP"
+description: "Educational clinical reference hub and zero-auth Streamable HTTP Remote MCP server providing 60 browser-private clinical calculators (60/60 via MCP), 52 evidence-based specialty quizzes across 28 specialties, 134,700+ Vietnam medical and BHYT facilities, localized methodology centers, and 5 installable clinical/nutrition SKILL.md packs. Educational reference only; Zero-PHI."
+author: "Health Vietnam Maintainers"
+repository: "https://github.com/healthvietnam/healthvietnam.com"
+category: "education"
+tags: ["mcp-plugin", "remote-mcp", "clinical-calculators", "medical-education", "vietnam", "nutrition", "zero-phi"]
+version: "1.2.0"
+license: "CC-BY-4.0"
+type: "plugin"
+install:
+  npx: "npx skills add healthvietnam/healthvietnam.com"
+  git: "git clone https://github.com/healthvietnam/healthvietnam.com.git && cp -r healthvietnam.com/skills/* ~/.claude/skills/"
+evidence_level: "high"
+safety_classification: "safe"
+specialty: ["multi-specialty", "clinical-education", "public-health", "nutrition"]
+tools:
+  - "Remote MCP endpoint: https://healthvietnam.com/mcp (12 read-only tools, zero auth)"
+  - "60 browser-private clinical calculators (60/60 accessible via MCP)"
+  - "52 evidence-based quizzes across 28 medical specialties"
+  - "134,700+ Vietnam medical and BHYT healthcare facilities directory"
+  - "5 installable SKILL.md packs for Claude Code, Cursor, and Codex"
+  - "Localized Methodology Centers across 15-language directory"
+reviewer: "Pending Review"
+date_added: "2026-12-24"
+verified: false
+plugin_type: "mcp-server"
+requires_api_key: false
